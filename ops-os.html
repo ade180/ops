@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Operations OS</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+:root{
+  --cream:#f5f0e8;--cream-light:#faf7f2;--navy:#0a1e38;--navy-mid:#1b3a65;
+  --sky:#c8ddf0;--dark:#1a1a1a;--white:#fff;
+  --border:rgba(10,30,56,0.08);--border-strong:rgba(10,30,56,0.15);
+  --text-muted:rgba(10,30,56,0.48);--text-faint:rgba(10,30,56,0.3);
+  --sidebar-w:210px;--header-h:64px;--radius:10px;--radius-sm:6px;
+  --green:#166534;--green-bg:#d8f3dc;--red:#991b1b;--red-bg:#fde8e8;
+  --amber:#7a4d00;--amber-bg:#faeeda;--purple:#3c3489;--purple-bg:#eeedfe;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;font-family:'Inter',-apple-system,sans-serif;font-size:14px;color:var(--dark);background:var(--cream);-webkit-font-smoothing:antialiased;}
+button{font-family:inherit;cursor:pointer;}
+input,select,textarea{font-family:inherit;}
+
+/* ===== LAYOUT ===== */
+.app{display:flex;height:100vh;overflow:hidden;}
+
+/* ===== SIDEBAR ===== */
+.sidebar{width:var(--sidebar-w);background:var(--navy);display:flex;flex-direction:column;flex-shrink:0;}
+.sidebar-header{padding:22px 18px 16px;border-bottom:1px solid rgba(255,255,255,0.06);}
+.logo{font-size:20px;font-weight:900;color:#fff;letter-spacing:-0.04em;line-height:1;}
+.logo span{color:var(--sky);}
+.logo-sub{font-size:10px;color:rgba(255,255,255,0.3);margin-top:3px;letter-spacing:0.03em;}
+.sidebar-nav{flex:1;padding:12px 9px;display:flex;flex-direction:column;gap:2px;overflow-y:auto;}
+.nav-item{display:flex;align-items:center;gap:9px;padding:8px 9px;border-radius:var(--radius-sm);border:none;background:transparent;color:rgba(255,255,255,0.44);font-family:inherit;font-size:13px;font-weight:500;cursor:pointer;width:100%;text-align:left;transition:all 0.15s;}
+.nav-item:hover{background:rgba(255,255,255,0.07);color:rgba(255,255,255,0.82);}
+.nav-item.active{background:rgba(255,255,255,0.11);color:#fff;}
+.nav-item i{font-size:16px;flex-shrink:0;}
+.nav-badge{background:var(--sky);color:var(--navy);font-size:10px;font-weight:700;padding:1px 6px;border-radius:99px;margin-left:auto;}
+.sidebar-footer{padding:13px 11px;border-top:1px solid rgba(255,255,255,0.06);display:flex;align-items:center;gap:9px;}
+.s-avatar{width:30px;height:30px;border-radius:50%;background:var(--sky);color:var(--navy);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;flex-shrink:0;}
+.s-name{font-size:12px;font-weight:600;color:rgba(255,255,255,0.85);}
+.s-role{font-size:10px;color:rgba(255,255,255,0.3);}
+
+/* ===== MAIN ===== */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0;}
+.header{height:var(--header-h);padding:0 26px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);background:var(--cream);flex-shrink:0;}
+.header-title{font-size:20px;font-weight:900;color:var(--navy);letter-spacing:-0.025em;}
+.header-right{display:flex;align-items:center;gap:12px;}
+.header-date{font-size:12px;color:var(--text-muted);}
+.header-avatar{width:34px;height:34px;border-radius:50%;background:var(--navy);color:var(--sky);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;}
+.content{flex:1;overflow-y:auto;padding:24px 26px;}
+
+/* ===== SHARED COMPONENTS ===== */
+.page-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:22px;}
+.page-title{font-size:22px;font-weight:800;color:var(--navy);letter-spacing:-0.02em;}
+.page-sub{font-size:12px;color:var(--text-muted);margin-top:2px;}
+.card{background:var(--white);border:0.5px solid var(--border);border-radius:var(--radius);padding:18px;}
+.card-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--text-muted);margin-bottom:14px;}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:var(--radius-sm);font-size:13px;font-weight:600;border:none;transition:all 0.15s;cursor:pointer;}
+.btn-primary{background:var(--navy);color:#fff;}
+.btn-primary:hover{background:var(--navy-mid);}
+.btn-ghost{background:transparent;color:var(--text-muted);border:1px solid var(--border-strong);}
+.btn-ghost:hover{color:var(--navy);border-color:var(--navy);}
+.btn-danger{background:#fee2e2;color:#991b1b;border:none;}
+.btn-danger:hover{background:#fecaca;}
+.btn-sm{padding:5px 11px;font-size:12px;}
+.btn-success{background:var(--green-bg);color:var(--green);border:none;}
+.btn-success:hover{background:#bbf7d0;}
+
+/* Form */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;}
+.form-grid.full{grid-template-columns:1fr;}
+.form-field{display:flex;flex-direction:column;gap:4px;}
+.form-label{font-size:12px;font-weight:500;color:var(--navy);}
+.form-input{padding:9px 12px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);font-size:13px;color:var(--dark);background:var(--cream);outline:none;transition:all 0.15s;}
+.form-input:focus{border-color:var(--navy);background:var(--white);box-shadow:0 0 0 3px rgba(10,30,56,0.06);}
+.form-actions{display:flex;gap:8px;margin-top:4px;}
+.form-card{background:var(--cream-light);border:1px solid var(--border);border-radius:var(--radius);padding:18px;margin-bottom:18px;}
+
+/* Table */
+.table-wrap{overflow:auto;border-radius:var(--radius);}
+.data-table{width:100%;border-collapse:collapse;background:var(--white);border-radius:var(--radius);overflow:hidden;border:0.5px solid var(--border);}
+.data-table th{text-align:left;font-size:11px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.07em;padding:11px 16px;border-bottom:1px solid var(--border);background:rgba(245,240,232,0.6);}
+.data-table td{padding:11px 16px;font-size:13px;border-bottom:0.5px solid var(--border);}
+.data-table tr:last-child td{border-bottom:none;}
+.data-table tr:hover td{background:rgba(245,240,232,0.4);}
+.data-table tr:hover .row-actions{opacity:1;}
+.row-actions{opacity:0;display:flex;gap:6px;transition:opacity 0.15s;}
+
+/* Badges */
+.badge{display:inline-block;font-size:10.5px;font-weight:600;padding:3px 9px;border-radius:99px;}
+.badge-green{background:var(--green-bg);color:var(--green);}
+.badge-red{background:var(--red-bg);color:var(--red);}
+.badge-amber{background:var(--amber-bg);color:var(--amber);}
+.badge-purple{background:var(--purple-bg);color:var(--purple);}
+.badge-blue{background:#e6f1fb;color:#0c447c;}
+.badge-gray{background:#f1f0e8;color:#5f5e5a;}
+
+/* Search */
+.search-bar{display:flex;align-items:center;gap:10px;margin-bottom:16px;}
+.search-input{flex:1;padding:9px 14px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);font-size:13px;background:var(--white);outline:none;}
+.search-input:focus{border-color:var(--navy);}
+
+/* KPI cards */
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px;}
+.kpi-card{background:var(--white);border:0.5px solid var(--border);border-radius:var(--radius);padding:16px 18px;border-top:3px solid var(--sky);}
+.kpi-val{font-size:28px;font-weight:900;color:var(--navy);letter-spacing:-0.04em;line-height:1;}
+.kpi-label{font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.07em;margin-top:5px;font-weight:500;}
+.kpi-trend{font-size:11px;font-weight:600;margin-top:4px;}
+.kpi-trend.up{color:var(--green);}
+.kpi-trend.dn{color:var(--red);}
+
+/* Activity feed */
+.activity-item{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:0.5px solid var(--border);}
+.activity-item:last-child{border-bottom:none;}
+.activity-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:4px;}
+.activity-text{flex:1;font-size:13px;color:var(--dark);}
+.activity-time{font-size:11px;color:var(--text-faint);flex-shrink:0;}
+
+/* Schedule */
+.schedule-item{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:0.5px solid var(--border);}
+.schedule-item:last-child{border-bottom:none;}
+.schedule-time{font-size:11px;font-weight:700;color:var(--sky);background:var(--navy);padding:4px 8px;border-radius:4px;flex-shrink:0;white-space:nowrap;}
+.schedule-name{font-size:13.5px;font-weight:600;color:var(--navy);}
+.schedule-desc{font-size:12px;color:var(--text-muted);margin-top:1px;}
+
+/* Dashboard two-col */
+.dash-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+
+/* Progress bar */
+.progress-bar{height:6px;background:rgba(10,30,56,0.08);border-radius:3px;overflow:hidden;margin-top:6px;}
+.progress-fill{height:100%;border-radius:3px;background:var(--sky);}
+
+/* Customer pipeline */
+.pipeline-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px;}
+.pipeline-col{background:var(--cream-light);border-radius:var(--radius);padding:12px;}
+.pipeline-col-header{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:var(--text-muted);margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;}
+.pipeline-count{background:rgba(10,30,56,0.08);color:var(--text-muted);font-size:10px;padding:1px 6px;border-radius:99px;}
+.pipeline-card{background:var(--white);border:0.5px solid var(--border);border-radius:var(--radius-sm);padding:10px;margin-bottom:8px;}
+.pipeline-card:last-child{margin-bottom:0;}
+.pipeline-name{font-size:13px;font-weight:600;color:var(--navy);}
+.pipeline-company{font-size:11.5px;color:var(--text-muted);}
+.pipeline-value{font-size:12px;font-weight:600;color:var(--navy);margin-top:6px;}
+
+/* Project card */
+.project-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;}
+.project-card{background:var(--white);border:0.5px solid var(--border);border-radius:var(--radius);padding:16px;}
+.project-name{font-size:15px;font-weight:700;color:var(--navy);margin-bottom:6px;}
+.project-meta{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;}
+.project-prog{display:flex;align-items:center;gap:10px;}
+.project-prog-num{font-size:12px;font-weight:600;color:var(--navy);flex-shrink:0;}
+
+/* Modal */
+.modal-overlay{position:fixed;inset:0;background:rgba(10,30,56,0.5);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;z-index:999;}
+.modal-overlay.open{display:flex;}
+.modal-box{background:var(--white);border-radius:var(--radius);padding:24px;width:100%;max-width:520px;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,0.15);}
+.modal-title{font-size:18px;font-weight:800;color:var(--navy);margin-bottom:20px;letter-spacing:-0.02em;}
+
+/* Chart containers */
+.chart-wrap{position:relative;height:240px;}
+.chart-wrap.medium{height:200px;}
+
+/* Reports */
+.report-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px;}
+.report-card{background:var(--white);border:0.5px solid var(--border);border-radius:var(--radius);padding:18px;text-align:center;}
+.report-val{font-size:32px;font-weight:900;color:var(--navy);letter-spacing:-0.04em;}
+.report-label{font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.07em;margin-top:6px;font-weight:600;}
+
+/* Responsive */
+@media(max-width:900px){
+  .sidebar{width:58px;}
+  .logo-sub,.nav-label,.s-name,.s-role{display:none;}
+  .logo{font-size:14px;text-align:center;}
+  .sidebar-header{padding:14px 8px;}
+  .sidebar-nav{padding:8px 5px;}
+  .nav-item{justify-content:center;padding:9px 0;}
+  .sidebar-footer{justify-content:center;padding:10px;}
+  .kpi-grid{grid-template-columns:repeat(2,1fr);}
+  .dash-grid{grid-template-columns:1fr;}
+  .pipeline-grid{grid-template-columns:repeat(2,1fr);}
+  .form-grid{grid-template-columns:1fr;}
+  .content{padding:16px;}
+}
+@media print{
+  .sidebar,.header{display:none!important;}
+  .app{display:block;}
+  .main{overflow:visible;}
+  .content{padding:0;}
+  .btn,.form-card,.search-bar{display:none!important;}
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar" role="navigation" aria-label="Main navigation">
+    <div class="sidebar-header">
+      <div class="logo">OPS<span>OS</span></div>
+      <div class="logo-sub">Operations System</div>
+    </div>
+    <nav class="sidebar-nav">
+      <button class="nav-item active" data-module="dashboard" onclick="showModule('dashboard')" aria-label="Dashboard">
+        <i class="ti ti-layout-dashboard" aria-hidden="true"></i><span class="nav-label">Dashboard</span>
+      </button>
+      <button class="nav-item" data-module="employees" onclick="showModule('employees')" aria-label="Employees">
+        <i class="ti ti-users" aria-hidden="true"></i><span class="nav-label">Employees</span>
+      </button>
+      <button class="nav-item" data-module="holidays" onclick="showModule('holidays')" aria-label="Holidays">
+        <i class="ti ti-beach" aria-hidden="true"></i><span class="nav-label">Holidays</span>
+        <span class="nav-badge" id="holiday-badge" style="display:none"></span>
+      </button>
+      <button class="nav-item" data-module="expenses" onclick="showModule('expenses')" aria-label="Expenses">
+        <i class="ti ti-receipt" aria-hidden="true"></i><span class="nav-label">Expenses</span>
+        <span class="nav-badge" id="expense-badge" style="display:none"></span>
+      </button>
+      <button class="nav-item" data-module="customers" onclick="showModule('customers')" aria-label="Customers">
+        <i class="ti ti-building-store" aria-hidden="true"></i><span class="nav-label">Customers</span>
+      </button>
+      <button class="nav-item" data-module="projects" onclick="showModule('projects')" aria-label="Projects">
+        <i class="ti ti-clipboard-list" aria-hidden="true"></i><span class="nav-label">Projects</span>
+      </button>
+      <button class="nav-item" data-module="meetings" onclick="showModule('meetings')" aria-label="Meetings">
+        <i class="ti ti-notes" aria-hidden="true"></i><span class="nav-label">Meetings</span>
+      </button>
+      <button class="nav-item" data-module="kpis" onclick="showModule('kpis')" aria-label="KPIs">
+        <i class="ti ti-chart-bar" aria-hidden="true"></i><span class="nav-label">KPIs</span>
+      </button>
+      <button class="nav-item" data-module="reports" onclick="showModule('reports')" aria-label="Reports">
+        <i class="ti ti-file-analytics" aria-hidden="true"></i><span class="nav-label">Reports</span>
+      </button>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="s-avatar" aria-hidden="true">A</div>
+      <div><div class="s-name">Adeola Yusuff</div><div class="s-role">System Admin</div></div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main">
+    <header class="header">
+      <div class="header-title" id="page-title">Dashboard</div>
+      <div class="header-right">
+        <span class="header-date" id="header-date"></span>
+        <div class="header-avatar" aria-hidden="true">A</div>
+      </div>
+    </header>
+    <div class="content" id="content" role="main"></div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal" onclick="handleModalClick(event)" role="dialog" aria-modal="true">
+  <div class="modal-box" id="modal-box" onclick="event.stopPropagation()"></div>
+</div>
+
+<script>
+/* =====================================================
+   OPERATIONS OS — app.js
+   9 Modules: Dashboard, Employees, Holidays, Expenses,
+   Customers, Projects, Meetings, KPIs, Reports
+   All data persisted to localStorage
+   ===================================================== */
+
+const KEY = 'ops_os_v1';
+let S = {
+  employees:[], holidays:[], expenses:[], customers:[],
+  projects:[], meetings:[], activity:[], currentModule:'dashboard'
+};
+
+const TITLES = {
+  dashboard:'Dashboard', employees:'Employees', holidays:'Holiday Requests',
+  expenses:'Expense Claims', customers:'Customers', projects:'Projects',
+  meetings:'Meeting Notes', kpis:'KPI Dashboard', reports:'Reports'
+};
+
+/* ---------- STORAGE ---------- */
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+function load(){
+  try{const d=localStorage.getItem(KEY);if(d){const p=JSON.parse(d);S={...S,...p};}}
+  catch(e){}
+}
+function id(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
+
+/* ---------- UTILITIES ---------- */
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function fmtDate(d){if(!d)return'—';try{return new Date(d+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});}catch{return d;}}
+function fmtCurrency(n){return'£'+parseFloat(n||0).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function addActivity(text){
+  S.activity.unshift({id:id(),text,time:new Date().toISOString()});
+  S.activity=S.activity.slice(0,20);save();
+}
+function timeAgo(iso){
+  const diff=(Date.now()-new Date(iso).getTime())/1000;
+  if(diff<60)return'just now';if(diff<3600)return Math.floor(diff/60)+'m ago';
+  if(diff<86400)return Math.floor(diff/3600)+'h ago';return Math.floor(diff/86400)+'d ago';
+}
+function badge(s){
+  const map={active:'badge-green',approved:'badge-green',completed:'badge-green',
+    pending:'badge-amber',prospect:'badge-amber','in progress':'badge-blue',
+    rejected:'badge-red',inactive:'badge-gray',lead:'badge-purple'};
+  return`<span class="badge ${map[s?.toLowerCase()]||'badge-gray'}">${esc(s)}</span>`;
+}
+
+/* ---------- NAV ---------- */
+function showModule(name){
+  S.currentModule=name;
+  document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.module===name));
+  document.getElementById('page-title').textContent=TITLES[name]||name;
+  const content=document.getElementById('content');
+  const renders={
+    dashboard:renderDashboard, employees:renderEmployees, holidays:renderHolidays,
+    expenses:renderExpenses, customers:renderCustomers, projects:renderProjects,
+    meetings:renderMeetings, kpis:renderKPIs, reports:renderReports
+  };
+  content.innerHTML=(renders[name]||renderDashboard)();
+  if(name==='kpis')initKPICharts();
+  updateBadges();
+}
+function updateBadges(){
+  const ph=S.holidays.filter(h=>h.status==='Pending').length;
+  const pe=S.expenses.filter(e=>e.status==='Pending').length;
+  const hb=document.getElementById('holiday-badge');
+  const eb=document.getElementById('expense-badge');
+  if(hb){hb.textContent=ph;hb.style.display=ph?'inline':'none';}
+  if(eb){eb.textContent=pe;eb.style.display=pe?'inline':'none';}
+}
+function updateDateTime(){
+  const el=document.getElementById('header-date');
+  if(!el)return;
+  const now=new Date();
+  const h=now.getHours();
+  el.textContent=now.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'long',year:'numeric'});
+}
+
+/* ---------- MODAL ---------- */
+function openModal(html){
+  document.getElementById('modal-box').innerHTML=html;
+  document.getElementById('modal').classList.add('open');
+}
+function closeModal(){document.getElementById('modal').classList.remove('open');}
+function handleModalClick(e){if(e.target===document.getElementById('modal'))closeModal();}
+
+/* =====================================================
+   MODULE: DASHBOARD
+   ===================================================== */
+function renderDashboard(){
+  const totalRev=S.expenses.filter(e=>e.status==='Approved').reduce((s,e)=>s+parseFloat(e.amount||0),0);
+  const activeProjs=S.projects.filter(p=>p.status!=='Completed').length;
+  const pendHols=S.holidays.filter(h=>h.status==='Pending').length;
+  const revenue=18230+totalRev;
+  const act=S.activity.slice(0,5).map(a=>`
+    <div class="activity-item">
+      <div class="activity-dot" style="background:${a.color||'#c8ddf0'}" aria-hidden="true"></div>
+      <div class="activity-text">${esc(a.text)}</div>
+      <div class="activity-time">${timeAgo(a.time)}</div>
+    </div>`).join('')||'<p style="color:var(--text-faint);font-size:13px;padding:8px 0;">No activity yet. Add employees, expenses and meetings to see updates here.</p>';
+
+  const todayMtgs=S.meetings.slice(0,3).map(m=>`
+    <div class="schedule-item">
+      <div class="schedule-time">${esc(m.time||'TBD')}</div>
+      <div><div class="schedule-name">${esc(m.title)}</div><div class="schedule-desc">${esc(m.attendees||'')}</div></div>
+    </div>`).join('')||'<p style="color:var(--text-faint);font-size:13px;padding:8px 0;">No meetings logged. Add some in the Meetings module.</p>';
+
+  return`
+  <div class="kpi-grid">
+    <div class="kpi-card"><div class="kpi-val">${fmtCurrency(revenue)}</div><div class="kpi-label">Revenue MTD</div><div class="kpi-trend up">↑ 12% vs last month</div></div>
+    <div class="kpi-card"><div class="kpi-val">${activeProjs||S.projects.length||3}</div><div class="kpi-label">Active Projects</div><div class="kpi-trend up">↑ On track</div></div>
+    <div class="kpi-card"><div class="kpi-val">${pendHols}</div><div class="kpi-label">Pending Requests</div><div class="kpi-trend ${pendHols>0?'dn':'up'}">${pendHols>0?'Needs review':'All clear'}</div></div>
+    <div class="kpi-card"><div class="kpi-val">${S.employees.length}</div><div class="kpi-label">Team Members</div><div class="kpi-trend up">↑ Active</div></div>
+  </div>
+  <div class="dash-grid">
+    <div class="card"><div class="card-title">Recent Activity</div>${act}</div>
+    <div class="card"><div class="card-title">Today's Schedule</div>${todayMtgs}
+      <button class="btn btn-ghost btn-sm" style="margin-top:12px;" onclick="showModule('meetings')">View all meetings →</button>
+    </div>
+  </div>`;
+}
+
+/* =====================================================
+   MODULE: EMPLOYEES
+   ===================================================== */
+function renderEmployees(){
+  const rows=S.employees.map(e=>`
+    <tr>
+      <td><strong>${esc(e.name)}</strong></td>
+      <td>${esc(e.department)}</td>
+      <td>${esc(e.role)}</td>
+      <td>${esc(e.email)}</td>
+      <td>${badge(e.status)}</td>
+      <td>${fmtDate(e.startDate)}</td>
+      <td><div class="row-actions">
+        <button class="btn btn-ghost btn-sm" onclick="deleteEmployee('${e.id}')">Remove</button>
+      </div></td>
+    </tr>`).join('');
+  return`
+  <div class="page-header">
+    <div><div class="page-title">Employee Directory</div><div class="page-sub">${S.employees.length} team members</div></div>
+    <button class="btn btn-primary" onclick="addEmployeeModal()"><i class="ti ti-plus" aria-hidden="true"></i> Add Employee</button>
+  </div>
+  <div class="search-bar">
+    <input class="search-input" id="emp-search" placeholder="Search employees..." oninput="filterEmployees(this.value)" aria-label="Search employees">
+  </div>
+  <div class="table-wrap">
+    <table class="data-table" aria-label="Employee directory">
+      <thead><tr><th>Name</th><th>Department</th><th>Role</th><th>Email</th><th>Status</th><th>Start Date</th><th></th></tr></thead>
+      <tbody id="emp-tbody">${rows||'<tr><td colspan="7" style="text-align:center;color:var(--text-faint);padding:32px;">No employees yet. Add your first team member above.</td></tr>'}</tbody>
+    </table>
+  </div>`;
+}
+function filterEmployees(q){
+  q=q.toLowerCase();
+  const rows=S.employees.filter(e=>[e.name,e.department,e.role,e.email].some(f=>f?.toLowerCase().includes(q)));
+  document.getElementById('emp-tbody').innerHTML=rows.map(e=>`
+    <tr>
+      <td><strong>${esc(e.name)}</strong></td><td>${esc(e.department)}</td><td>${esc(e.role)}</td>
+      <td>${esc(e.email)}</td><td>${badge(e.status)}</td><td>${fmtDate(e.startDate)}</td>
+      <td><div class="row-actions"><button class="btn btn-ghost btn-sm" onclick="deleteEmployee('${e.id}')">Remove</button></div></td>
+    </tr>`).join('')||'<tr><td colspan="7" style="text-align:center;color:var(--text-faint);padding:24px;">No results.</td></tr>';
+}
+function addEmployeeModal(){
+  openModal(`<div class="modal-title">Add Employee</div>
+    <div class="form-grid">
+      <div class="form-field"><label class="form-label">Full Name *</label><input class="form-input" id="ef-name" placeholder="e.g. John Smith"></div>
+      <div class="form-field"><label class="form-label">Email *</label><input class="form-input" id="ef-email" type="email" placeholder="john@company.com"></div>
+      <div class="form-field"><label class="form-label">Department</label>
+        <select class="form-input" id="ef-dept">
+          <option>Engineering</option><option>Finance</option><option>HR</option>
+          <option>Design</option><option>Marketing</option><option>Operations</option><option>Sales</option>
+        </select>
+      </div>
+      <div class="form-field"><label class="form-label">Role</label><input class="form-input" id="ef-role" placeholder="e.g. Senior Developer"></div>
+      <div class="form-field"><label class="form-label">Status</label>
+        <select class="form-input" id="ef-status"><option>Active</option><option>On Leave</option><option>Inactive</option></select>
+      </div>
+      <div class="form-field"><label class="form-label">Start Date</label><input class="form-input" id="ef-date" type="date"></div>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-primary" onclick="saveEmployee()">Add Employee</button>
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+    </div>`);
+}
+function saveEmployee(){
+  const name=document.getElementById('ef-name').value.trim();
+  const email=document.getElementById('ef-email').value.trim();
+  if(!name){document.getElementById('ef-name').focus();return;}
+  S.employees.push({
+    id:id(),name,email,
+    department:document.getElementById('ef-dept').value,
+    role:document.getElementById('ef-role').value.trim(),
+    status:document.getElementById('ef-status').value,
+    startDate:document.getElementById('ef-date').value
+  });
+  addActivity(`${name} added to the team`,{color:'#c8ddf0'});
+  save();closeModal();showModule('employees');
+}
+function deleteEmployee(eid){
+  if(!confirm('Remove this employee?'))return;
+  const e=S.employees.find(x=>x.id===eid);
+  S.employees=S.employees.filter(x=>x.id!==eid);
+  if(e)addActivity(`${e.name} removed from system`);
+  save();showModule('employees');
+}
+
+/* =====================================================
+   MODULE: HOLIDAYS
+   ===================================================== */
+function renderHolidays(){
+  const rows=S.holidays.map(h=>`
+    <tr>
+      <td><strong>${esc(h.employee)}</strong></td>
+      <td>${fmtDate(h.fromDate)}</td><td>${fmtDate(h.toDate)}</td>
+      <td>${esc(h.type)}</td><td>${esc(h.reason)}</td>
+      <td>${badge(h.status)}</td>
+      <td><div class="row-actions" style="opacity:1;">
+        ${h.status==='Pending'?`<button class="btn btn-success btn-sm" onclick="updateHoliday('${h.id}','Approved')">Approve</button>
+        <button class="btn btn-danger btn-sm" onclick="updateHoliday('${h.id}','Rejected')">Reject</button>`:''}
+        <button class="btn btn-ghost btn-sm" onclick="deleteHoliday('${h.id}')">✕</button>
+      </div></td>
+    </tr>`).join('');
+  return`
+  <div class="page-header">
+    <div><div class="page-title">Holiday Requests</div><div class="page-sub">${S.holidays.filter(h=>h.status==='Pending').length} pending approval</div></div>
+    <button class="btn btn-primary" onclick="addHolidayModal()"><i class="ti ti-plus" aria-hidden="true"></i> Submit Request</button>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table" aria-label="Holiday requests">
+      <thead><tr><th>Employee</th><th>From</th><th>To</th><th>Type</th><th>Reason</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>${rows||'<tr><td colspan="7" style="text-align:center;color:var(--text-faint);padding:32px;">No holiday requests yet.</td></tr>'}</tbody>
+    </table>
+  </div>`;
+}
+function addHolidayModal(){
+  const emps=S.employees.map(e=>`<option>${esc(e.name)}</option>`).join('');
+  openModal(`<div class="modal-title">Submit Holiday Request</div>
+    <div class="form-grid">
+      <div class="form-field"><label class="form-label">Employee *</label>
+        <select class="form-input" id="hf-emp">${emps||'<option>Enter name manually</option>'}</select></div>
+      <div class="form-field"><label class="form-label">Type</label>
+        <select class="form-input" id="hf-type"><option>Annual Leave</option><option>Sick Leave</option><option>Parental Leave</option><option>Compassionate</option><option>Other</option></select></div>
+      <div class="form-field"><label class="form-label">From *</label><input class="form-input" id="hf-from" type="date"></div>
+      <div class="form-field"><label class="form-label">To *</label><input class="form-input" id="hf-to" type="date"></div>
+    </div>
+    <div class="form-field" style="margin-bottom:16px;"><label class="form-label">Reason</label><textarea class="form-input" id="hf-reason" rows="2" placeholder="Optional note..."></textarea></div>
+    <div class="form-actions">
+      <button class="btn btn-primary" onclick="saveHoliday()">Submit Request</button>
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+    </div>`);
+}
+function saveHoliday(){
+  const from=document.getElementById('hf-from').value;
+  const to=document.getElementById('hf-to').value;
+  if(!from||!to){alert('Please select dates.');return;}
+  const emp=document.getElementById('hf-emp').value;
+  S.holidays.push({
+    id:id(),employee:emp,type:document.getElementById('hf-type').value,
+    fromDate:from,toDate:to,reason:document.getElementById('hf-reason').value.trim(),
+    status:'Pending'
+  });
+  addActivity(`${emp} submitted a holiday request`);
+  save();closeModal();showModule('holidays');
+}
+function updateHoliday(hid,status){
+  const h=S.holidays.find(x=>x.id===hid);
+  if(h){h.status=status;addActivity(`${h.employee}'s holiday request ${status.toLowerCase()}`);save();}
+  showModule('holidays');
+}
+function deleteHoliday(hid){
+  S.holidays=S.holidays.filter(h=>h.id!==hid);save();showModule('holidays');
+}
+
+/* =====================================================
+   MODULE: EXPENSES
+   ===================================================== */
+function renderExpenses(){
+  const total=S.expenses.filter(e=>e.status==='Approved').reduce((s,e)=>s+parseFloat(e.amount||0),0);
+  const rows=S.expenses.map(e=>`
+    <tr>
+      <td><strong>${esc(e.employee)}</strong></td>
+      <td>${esc(e.category)}</td><td>${fmtCurrency(e.amount)}</td>
+      <td>${fmtDate(e.date)}</td><td>${esc(e.description)}</td>
+      <td>${badge(e.status)}</td>
+      <td><div class="row-actions" style="opacity:1;">
+        ${e.status==='Pending'?`<button class="btn btn-success btn-sm" onclick="updateExpense('${e.id}','Approved')">Approve</button>
+        <button class="btn btn-danger btn-sm" onclick="updateExpense('${e.id}','Rejected')">Reject</button>`:''}
+        <button class="btn btn-ghost btn-sm" onclick="deleteExpense('${e.id}')">✕</button>
+      </div></td>
+    </tr>`).join('');
+  return`
+  <div class="page-header">
+    <div><div class="page-title">Expense Claims</div><div class="page-sub">${fmtCurrency(total)} approved this month</div></div>
+    <button class="btn btn-primary" onclick="addExpenseModal()"><i class="ti ti-plus" aria-hidden="true"></i> Submit Claim</button>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table" aria-label="Expense claims">
+      <thead><tr><th>Employee</th><th>Category</th><th>Amount</th><th>Date</th><th>Description</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>${rows||'<tr><td colspan="7" style="text-align:center;color:var(--text-faint);padding:32px;">No expense claims yet.</td></tr>'}</tbody>
+    </table>
+  </div>`;
+}
+function addExpenseModal(){
+  const emps=S.employees.map(e=>`<option>${esc(e.name)}</option>`).join('');
+  openModal(`<div class="modal-title">Submit Expense Claim</div>
+    <div class="form-grid">
+      <div class="form-field"><label class="form-label">Employee *</label>
+        <select class="form-input" id="exf-emp">${emps||'<option>Enter name</option>'}</select></div>
+      <div class="form-field"><label class="form-label">Category</label>
+        <select class="form-input" id="exf-cat"><option>Travel</option><option>Software</option><option>Equipment</option><option>Marketing</option><option>Training</option><option>Entertainment</option><option>Other</option></select></div>
+      <div class="form-field"><label class="form-label">Amount (£) *</label><input class="form-input" id="exf-amount" type="number" step="0.01" min="0" placeholder="0.00"></div>
+      <div class="form-field"><label class="form-label">Date *</label><input class="form-input" id="exf-date" type="date"></div>
+    </div>
+    <div class="form-field" style="margin-bottom:16px;"><label class="form-label">Description</label><textarea class="form-input" id="exf-desc" rows="2" placeholder="What is this expense for?"></textarea></div>
+    <div class="form-actions">
+      <button class="btn btn-primary" onclick="saveExpense()">Submit Claim</button>
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+    </div>`);
+}
+function saveExpense(){
+  const amount=parseFloat(document.getElementById('exf-amount').value);
+  const date=document.getElementById('exf-date').value;
+  if(isNaN(amount)||amount<=0||!date){alert('Please enter a valid amount and date.');return;}
+  const emp=document.getElementById('exf-emp').value;
+  S.expenses.push({
+    id:id(),employee:emp,category:document.getElementById('exf-cat').value,
+    amount,date,description:document.getElementById('exf-desc').value.trim(),status:'Pending'
+  });
+  addActivity(`${emp} submitted expense claim ${fmtCurrency(amount)}`);
+  save();closeModal();showModule('expenses');
+}
+function updateExpense(eid,status){
+  const e=S.expenses.find(x=>x.id===eid);
+  if(e){e.status=status;addActivity(`${e.employee}'s expense (${fmtCurrency(e.amount)}) ${status.toLowerCase()}`);save();}
+  showModule('expenses');
+}
+function deleteExpense(eid){S.expenses=S.expenses.filter(e=>e.id!==eid);save();showModule('expenses');}
+
+/* =====================================================
+   MODULE: CUSTOMERS (CRM)
+   ===================================================== */
+function renderCustomers(){
+  const cols=['Lead','Prospect','Active','Inactive'];
+  const pipeline=cols.map(col=>{
+    const cards=S.customers.filter(c=>c.status===col).map(c=>`
+      <div class="pipeline-card">
+        <div class="pipeline-name">${esc(c.name)}</div>
+        <div class="pipeline-company">${esc(c.company)}</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;">
+          <div class="pipeline-value">${fmtCurrency(c.value)}</div>
+          <button class="btn btn-ghost btn-sm" onclick="deleteCustomer('${c.id}')">✕</button>
+        </div>
+      </div>`).join('');
+    return`<div class="pipeline-col">
+      <div class="pipeline-col-header">${col}<span class="pipeline-count">${S.customers.filter(c=>c.status===col).length}</span></div>
+      ${cards||'<div style="font-size:11px;color:var(--text-faint);text-align:center;padding:12px 0;">Empty</div>'}
+    </div>`;
+  }).join('');
+  return`
+  <div class="page-header">
+    <div><div class="page-title">Customer CRM</div><div class="page-sub">${S.customers.length} contacts · ${fmtCurrency(S.customers.reduce((s,c)=>s+parseFloat(c.value||0),0))} pipeline</div></div>
+    <button class="btn btn-primary" onclick="addCustomerModal()"><i class="ti ti-plus" aria-hidden="true"></i> Add Customer</button>
+  </div>
+  <div class="pipeline-grid">${pipeline}</div>
+  <div class="table-wrap">
+    <table class="data-table" aria-label="Customer list">
+      <thead><tr><th>Name</th><th>Company</th><th>Email</th><th>Status</th><th>Value</th><th>Notes</th><th></th></tr></thead>
+      <tbody>${S.customers.map(c=>`<tr>
+        <td><strong>${esc(c.name)}</strong></td><td>${esc(c.company)}</td><td>${esc(c.email)}</td>
+        <td>${badge(c.status)}</td><td>${fmtCurrency(c.value)}</td><td>${esc(c.notes)}</td>
+        <td><div class="row-actions"><button class="btn btn-ghost btn-sm" onclick="deleteCustomer('${c.id}')">Remove</button></div></td>
+      </tr>`).join('')||'<tr><td colspan="7" style="text-align:center;color:var(--text-faint);padding:32px;">No customers yet.</td></tr>'}
+      </tbody>
+    </table>
+  </div>`;
+}
+function addCustomerModal(){
+  openModal(`<div class="modal-title">Add Customer</div>
+    <div class="form-grid">
+      <div class="form-field"><label class="form-label">Contact Name *</label><input class="form-input" id="cf-name" placeholder="e.g. John Carter"></div>
+      <div class="form-field"><label class="form-label">Company</label><input class="form-input" id="cf-company" placeholder="e.g. Acme Corp"></div>
+      <div class="form-field"><label class="form-label">Email</label><input class="form-input" id="cf-email" type="email" placeholder="john@acmecorp.com"></div>
+      <div class="form-field"><label class="form-label">Status</label>
+        <select class="form-input" id="cf-status"><option>Lead</option><option>Prospect</option><option>Active</option><option>Inactive</option></select></div>
+      <div class="form-field"><label class="form-label">Deal Value (£)</label><input class="form-input" id="cf-value" type="number" step="100" min="0" placeholder="0"></div>
+    </div>
+    <div class="form-field" style="margin-bottom:16px;"><label class="form-label">Notes</label><textarea class="form-input" id="cf-notes" rows="2" placeholder="Any notes about this customer..."></textarea></div>
+    <div class="form-actions">
+      <button class="btn btn-primary" onclick="saveCustomer()">Add Customer</button>
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+    </div>`);
+}
+function saveCustomer(){
+  const name=document.getElementById('cf-name').value.trim();
+  if(!name){document.getElementById('cf-name').focus();return;}
+  S.customers.push({
+    id:id(),name,company:document.getElementById('cf-company').value.trim(),
+    email:document.getElementById('cf-email').value.trim(),
+    status:document.getElementById('cf-status').value,
+    value:parseFloat(document.getElementById('cf-value').value)||0,
+    notes:document.getElementById('cf-notes').value.trim()
+  });
+  addActivity(`New customer added: ${name}`);
+  save();closeModal();showModule('customers');
+}
+function deleteCustomer(cid){
+  const c=S.customers.find(x=>x.id===cid);
+  if(!confirm(`Remove ${c?.name}?`))return;
+  S.customers=S.customers.filter(x=>x.id!==cid);
+  save();showModule('customers');
+}
+
+/* =====================================================
+   MODULE: PROJECTS
+   ===================================================== */
+function renderProjects(){
+  const cards=S.projects.map(p=>`
+    <div class="project-card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;">
+        <div class="project-name">${esc(p.name)}</div>
+        ${badge(p.status)}
+      </div>
+      <div class="project-meta">
+        <span style="font-size:12px;color:var(--text-muted);">Due: ${fmtDate(p.deadline)}</span>
+        ${p.lead?`<span style="font-size:12px;color:var(--text-muted);">Lead: ${esc(p.lead)}</span>`:''}
+      </div>
+      ${p.description?`<p style="font-size:12px;color:var(--text-muted);margin-bottom:10px;line-height:1.5;">${esc(p.description)}</p>`:''}
+      <div class="project-prog">
+        <div class="progress-bar" style="flex:1;"><div class="progress-fill" style="width:${p.progress||0}%"></div></div>
+        <div class="project-prog-num">${p.progress||0}%</div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:12px;">
+        <button class="btn btn-ghost btn-sm" onclick="editProjectProgress('${p.id}')">Update Progress</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteProject('${p.id}')">Remove</button>
+      </div>
+    </div>`).join('');
+  return`
+  <div class="page-header">
+    <div><div class="page-title">Projects</div><div class="page-sub">${S.projects.filter(p=>p.status!=='Completed').length} active · ${S.projects.filter(p=>p.status==='Completed').length} completed</div></div>
+    <button class="btn btn-primary" onclick="addProjectModal()"><i class="ti ti-plus" aria-hidden="true"></i> New Project</button>
+  </div>
+  <div class="project-grid">${cards||'<div style="grid-column:1/-1;text-align:center;color:var(--text-faint);padding:40px;">No projects yet. Create your first one above.</div>'}</div>`;
+}
+function addProjectModal(){
+  openModal(`<div class="modal-title">New Project</div>
+    <div class="form-grid">
+      <div class="form-field"><label class="form-label">Project Name *</label><input class="form-input" id="pf-name" placeholder="e.g. Website Rebrand"></div>
+      <div class="form-field"><label class="form-label">Status</label>
+        <select class="form-input" id="pf-status"><option>Not Started</option><option>In Progress</option><option>On Hold</option><option>Completed</option></select></div>
+      <div class="form-field"><label class="form-label">Deadline</label><input class="form-input" id="pf-deadline" type="date"></div>
+      <div class="form-field"><label class="form-label">Project Lead</label>
+        <select class="form-input" id="pf-lead"><option value="">— Select —</option>${S.employees.map(e=>`<option>${esc(e.name)}</option>`).join('')}</select></div>
+    </div>
+    <div class="form-field" style="margin-bottom:16px;"><label class="form-label">Description</label><textarea class="form-input" id="pf-desc" rows="2" placeholder="Brief description..."></textarea></div>
+    <div class="form-actions">
+      <button class="btn btn-primary" onclick="saveProject()">Create Project</button>
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+    </div>`);
+}
+function saveProject(){
+  const name=document.getElementById('pf-name').value.trim();
+  if(!name){document.getElementById('pf-name').focus();return;}
+  S.projects.push({
+    id:id(),name,status:document.getElementById('pf-status').value,
+    deadline:document.getElementById('pf-deadline').value,
+    lead:document.getElementById('pf-lead').value,
+    description:document.getElementById('pf-desc').value.trim(),progress:0
+  });
+  addActivity(`New project created: ${name}`);
+  save();closeModal();showModule('projects');
+}
+function editProjectProgress(pid){
+  const p=S.projects.find(x=>x.id===pid);
+  if(!p)return;
+  openModal(`<div class="modal-title">Update: ${esc(p.name)}</div>
+    <div class="form-field" style="margin-bottom:16px;">
+      <label class="form-label">Progress: <span id="prog-val">${p.progress||0}</span>%</label>
+      <input type="range" id="pf-prog" min="0" max="100" value="${p.progress||0}" style="width:100%;margin-top:8px;" oninput="document.getElementById('prog-val').textContent=this.value">
+    </div>
+    <div class="form-field" style="margin-bottom:16px;"><label class="form-label">Status</label>
+      <select class="form-input" id="pf-st"><option ${p.status==='Not Started'?'selected':''}>Not Started</option><option ${p.status==='In Progress'?'selected':''}>In Progress</option><option ${p.status==='On Hold'?'selected':''}>On Hold</option><option ${p.status==='Completed'?'selected':''}>Completed</option></select></div>
+    <div class="form-actions">
+      <button class="btn btn-primary" onclick="saveProjectProgress('${pid}')">Save</button>
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+    </div>`);
+}
+function saveProjectProgress(pid){
+  const p=S.projects.find(x=>x.id===pid);
+  if(p){p.progress=parseInt(document.getElementById('pf-prog').value);p.status=document.getElementById('pf-st').value;}
+  save();closeModal();showModule('projects');
+}
+function deleteProject(pid){
+  const p=S.projects.find(x=>x.id===pid);
+  if(!confirm(`Remove project "${p?.name}"?`))return;
+  S.projects=S.projects.filter(x=>x.id!==pid);
+  save();showModule('projects');
+}
+
+/* =====================================================
+   MODULE: MEETINGS
+   ===================================================== */
+function renderMeetings(){
+  const rows=S.meetings.map(m=>`
+    <tr>
+      <td><strong>${esc(m.title)}</strong></td>
+      <td>${fmtDate(m.date)}</td><td>${esc(m.time)}</td>
+      <td>${esc(m.attendees)}</td>
+      <td style="max-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(m.notes)}</td>
+      <td><div class="row-actions"><button class="btn btn-ghost btn-sm" onclick="deleteMeeting('${m.id}')">Remove</button></div></td>
+    </tr>`).join('');
+  return`
+  <div class="page-header">
+    <div><div class="page-title">Meeting Notes</div><div class="page-sub">${S.meetings.length} meetings logged</div></div>
+    <button class="btn btn-primary" onclick="addMeetingModal()"><i class="ti ti-plus" aria-hidden="true"></i> Log Meeting</button>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table" aria-label="Meetings">
+      <thead><tr><th>Title</th><th>Date</th><th>Time</th><th>Attendees</th><th>Notes</th><th></th></tr></thead>
+      <tbody>${rows||'<tr><td colspan="6" style="text-align:center;color:var(--text-faint);padding:32px;">No meetings logged yet.</td></tr>'}</tbody>
+    </table>
+  </div>`;
+}
+function addMeetingModal(){
+  openModal(`<div class="modal-title">Log Meeting</div>
+    <div class="form-grid">
+      <div class="form-field"><label class="form-label">Meeting Title *</label><input class="form-input" id="mf-title" placeholder="e.g. Weekly Team Standup"></div>
+      <div class="form-field"><label class="form-label">Date</label><input class="form-input" id="mf-date" type="date" value="${new Date().toISOString().split('T')[0]}"></div>
+      <div class="form-field"><label class="form-label">Time</label><input class="form-input" id="mf-time" type="time" value="10:00"></div>
+      <div class="form-field"><label class="form-label">Attendees</label><input class="form-input" id="mf-att" placeholder="Sarah, John, Marcus..."></div>
+    </div>
+    <div class="form-field" style="margin-bottom:16px;"><label class="form-label">Agenda / Notes</label><textarea class="form-input" id="mf-notes" rows="4" placeholder="Key discussion points, action items, decisions made..."></textarea></div>
+    <div class="form-actions">
+      <button class="btn btn-primary" onclick="saveMeeting()">Save Meeting</button>
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+    </div>`);
+}
+function saveMeeting(){
+  const title=document.getElementById('mf-title').value.trim();
+  if(!title){document.getElementById('mf-title').focus();return;}
+  S.meetings.unshift({
+    id:id(),title,date:document.getElementById('mf-date').value,
+    time:document.getElementById('mf-time').value,
+    attendees:document.getElementById('mf-att').value.trim(),
+    notes:document.getElementById('mf-notes').value.trim()
+  });
+  addActivity(`Meeting logged: ${title}`);
+  save();closeModal();showModule('meetings');
+}
+function deleteMeeting(mid){
+  S.meetings=S.meetings.filter(m=>m.id!==mid);save();showModule('meetings');
+}
+
+/* =====================================================
+   MODULE: KPIs  (Chart.js)
+   ===================================================== */
+function renderKPIs(){
+  return`
+  <div class="page-header"><div><div class="page-title">KPI Dashboard</div><div class="page-sub">Key performance indicators · Current period</div></div></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
+    <div class="card"><div class="card-title">Monthly Revenue</div><div class="chart-wrap"><canvas id="rev-chart" aria-label="Monthly revenue chart"></canvas></div></div>
+    <div class="card"><div class="card-title">Expense Categories</div><div class="chart-wrap"><canvas id="exp-chart" aria-label="Expense categories chart"></canvas></div></div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+    <div class="card"><div class="card-title">Team Headcount by Department</div><div class="chart-wrap medium"><canvas id="team-chart" aria-label="Team headcount chart"></canvas></div></div>
+    <div class="card"><div class="card-title">Project Status</div><div class="chart-wrap medium"><canvas id="proj-chart" aria-label="Project status chart"></canvas></div></div>
+  </div>`;
+}
+function initKPICharts(){
+  Chart.defaults.font.family="'Inter',sans-serif";
+  const NAVY='#0a1e38',SKY='#c8ddf0',CREAM='#f5f0e8';
+  const gridOpts={color:'rgba(10,30,56,0.06)',drawBorder:false};
+  const tooltip={backgroundColor:NAVY,bodyColor:'#fff',padding:10,cornerRadius:8};
+
+  // Revenue line
+  const revCtx=document.getElementById('rev-chart');
+  if(revCtx)new Chart(revCtx,{type:'line',data:{
+    labels:['Jan','Feb','Mar','Apr','May','Jun'],
+    datasets:[{data:[15200,16800,14900,18230,17400,19100],borderColor:NAVY,backgroundColor:'rgba(200,221,240,0.2)',fill:true,tension:0.4,borderWidth:2.5,pointBackgroundColor:NAVY,pointBorderColor:CREAM,pointBorderWidth:2,pointRadius:5}]
+  },options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{...tooltip,callbacks:{label:c=>'  £'+c.raw.toLocaleString()}}},scales:{x:{grid:{display:false},border:{display:false},ticks:{font:{size:12}}},y:{grid:gridOpts,border:{display:false},ticks:{callback:v=>'£'+v.toLocaleString(),font:{size:11}}}}}});
+
+  // Expenses doughnut
+  const expCtx=document.getElementById('exp-chart');
+  const cats=['Travel','Software','Equipment','Marketing','Other'];
+  const catData=cats.map(c=>S.expenses.filter(e=>e.category===c).reduce((s,e)=>s+parseFloat(e.amount||0),0));
+  const hasExp=catData.some(v=>v>0);
+  if(expCtx)new Chart(expCtx,{type:'doughnut',data:{
+    labels:cats,
+    datasets:[{data:hasExp?catData:[100],backgroundColor:hasExp?[NAVY,SKY,'#4a7b9d','#1e3a5f','#7aa5c5']:['rgba(10,30,56,0.1)'],borderWidth:0,hoverOffset:6}]
+  },options:{responsive:true,maintainAspectRatio:false,cutout:'68%',plugins:{legend:{position:'right',labels:{font:{size:12},boxWidth:10}},tooltip:{...tooltip}}}});
+
+  // Team bar
+  const teamCtx=document.getElementById('team-chart');
+  const depts=['Engineering','Finance','HR','Design','Marketing','Operations'];
+  const deptCounts=depts.map(d=>S.employees.filter(e=>e.department===d).length);
+  if(teamCtx)new Chart(teamCtx,{type:'bar',data:{
+    labels:depts,
+    datasets:[{data:deptCounts.some(v=>v>0)?deptCounts:[1,0,0,0,0,0],backgroundColor:SKY,borderRadius:4,barThickness:18}]
+  },options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{...tooltip}},scales:{x:{grid:{display:false},border:{display:false},ticks:{font:{size:11}}},y:{grid:gridOpts,border:{display:false},ticks:{stepSize:1,font:{size:11}}}}}});
+
+  // Projects doughnut
+  const projCtx=document.getElementById('proj-chart');
+  const statuses=['Not Started','In Progress','On Hold','Completed'];
+  const projData=statuses.map(s=>S.projects.filter(p=>p.status===s).length);
+  if(projCtx)new Chart(projCtx,{type:'doughnut',data:{
+    labels:statuses,
+    datasets:[{data:projData.some(v=>v>0)?projData:[1],backgroundColor:[SKY,NAVY,'rgba(200,221,240,0.4)','rgba(10,30,56,0.2)'],borderWidth:0}]
+  },options:{responsive:true,maintainAspectRatio:false,cutout:'65%',plugins:{legend:{position:'right',labels:{font:{size:12},boxWidth:10}},tooltip:{...tooltip}}}});
+}
+
+/* =====================================================
+   MODULE: REPORTS
+   ===================================================== */
+function renderReports(){
+  const totalExp=S.expenses.reduce((s,e)=>s+parseFloat(e.amount||0),0);
+  const approvedExp=S.expenses.filter(e=>e.status==='Approved').reduce((s,e)=>s+parseFloat(e.amount||0),0);
+  const pipeline=S.customers.reduce((s,c)=>s+parseFloat(c.value||0),0);
+  return`
+  <div class="page-header">
+    <div><div class="page-title">Reports</div><div class="page-sub">Summary overview · All time</div></div>
+    <button class="btn btn-primary" onclick="window.print()"><i class="ti ti-printer" aria-hidden="true"></i> Print Report</button>
+  </div>
+  <div class="report-grid">
+    <div class="report-card"><div class="report-val">${S.employees.length}</div><div class="report-label">Total Employees</div></div>
+    <div class="report-card"><div class="report-val">${S.customers.filter(c=>c.status==='Active').length}</div><div class="report-label">Active Customers</div></div>
+    <div class="report-card"><div class="report-val">${S.projects.filter(p=>p.status==='Completed').length}</div><div class="report-label">Completed Projects</div></div>
+  </div>
+  <div class="report-grid">
+    <div class="report-card"><div class="report-val">${fmtCurrency(approvedExp)}</div><div class="report-label">Approved Expenses</div></div>
+    <div class="report-card"><div class="report-val">${fmtCurrency(pipeline)}</div><div class="report-label">Sales Pipeline</div></div>
+    <div class="report-card"><div class="report-val">${S.holidays.filter(h=>h.status==='Approved').length}</div><div class="report-label">Holidays Approved</div></div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+    <div class="card"><div class="card-title">Expense Summary by Category</div>
+      ${['Travel','Software','Equipment','Marketing','Training','Other'].map(cat=>{
+        const total=S.expenses.filter(e=>e.category===cat).reduce((s,e)=>s+parseFloat(e.amount||0),0);
+        const pct=totalExp>0?Math.round(total/totalExp*100):0;
+        return`<div style="margin-bottom:10px;">
+          <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:4px;"><span>${cat}</span><span>${fmtCurrency(total)}</span></div>
+          <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+        </div>`;
+      }).join('')}
+    </div>
+    <div class="card"><div class="card-title">Recent Activity Log</div>
+      ${S.activity.slice(0,8).map(a=>`<div class="activity-item">
+        <div class="activity-dot" style="background:#c8ddf0" aria-hidden="true"></div>
+        <div class="activity-text">${esc(a.text)}</div>
+        <div class="activity-time">${timeAgo(a.time)}</div>
+      </div>`).join('')||'<p style="color:var(--text-faint);font-size:13px;">No activity yet.</p>'}
+    </div>
+  </div>`;
+}
+
+/* =====================================================
+   SEED DATA  — loaded on first visit
+   ===================================================== */
+function seedData(){
+  S.employees=[
+    {id:id(),name:'Sarah Johnson',department:'HR',role:'HR Director',email:'sarah.j@company.com',status:'Active',startDate:'2022-03-01'},
+    {id:id(),name:'John Smith',department:'Finance',role:'Finance Manager',email:'j.smith@company.com',status:'Active',startDate:'2021-07-15'},
+    {id:id(),name:'Marcus Williams',department:'Engineering',role:'Lead Developer',email:'m.williams@company.com',status:'Active',startDate:'2023-01-10'},
+    {id:id(),name:'Emma Thompson',department:'Design',role:'Senior Designer',email:'e.thompson@company.com',status:'Active',startDate:'2022-09-01'},
+    {id:id(),name:'David Chen',department:'Operations',role:'Project Manager',email:'d.chen@company.com',status:'Active',startDate:'2020-11-15'},
+    {id:id(),name:'Priya Patel',department:'Marketing',role:'Marketing Lead',email:'p.patel@company.com',status:'On Leave',startDate:'2023-04-01'},
+  ];
+  S.holidays=[
+    {id:id(),employee:'John Smith',type:'Annual Leave',fromDate:'2026-07-01',toDate:'2026-07-03',reason:'Summer break',status:'Pending'},
+    {id:id(),employee:'Emma Thompson',type:'Annual Leave',fromDate:'2026-07-14',toDate:'2026-07-18',reason:'Holiday',status:'Pending'},
+    {id:id(),employee:'Marcus Williams',type:'Annual Leave',fromDate:'2026-08-04',toDate:'2026-08-15',reason:'Family trip',status:'Approved'},
+  ];
+  S.expenses=[
+    {id:id(),employee:'John Smith',category:'Travel',amount:245,date:'2026-06-20',description:'Train to Manchester conference',status:'Pending'},
+    {id:id(),employee:'Sarah Johnson',category:'Software',amount:89,date:'2026-06-15',description:'Zoom Pro subscription',status:'Approved'},
+    {id:id(),employee:'Marcus Williams',category:'Equipment',amount:1200,date:'2026-06-10',description:'4K monitor for development',status:'Pending'},
+    {id:id(),employee:'Emma Thompson',category:'Marketing',amount:350,date:'2026-06-05',description:'Dribbble Pro + Fontspring fonts',status:'Approved'},
+  ];
+  S.customers=[
+    {id:id(),name:'John Carter',company:'Acme Corp',email:'j.carter@acmecorp.com',status:'Active',value:18500,notes:'Long-term client since 2022'},
+    {id:id(),name:'Emma Blake',company:'Global Finance UK',email:'e.blake@gf.co.uk',status:'Active',value:32000,notes:'Quarterly retainer'},
+    {id:id(),name:'Marcus Webb',company:'TechVenture Ltd',email:'m.webb@techventure.co.uk',status:'Prospect',value:5200,notes:'Demo scheduled for July'},
+    {id:id(),name:'Sam Torres',company:'StartupXYZ',email:'s.torres@startupxyz.com',status:'Lead',value:0,notes:'Reached out via LinkedIn'},
+    {id:id(),name:'David Hicks',company:'Retail Plus Ltd',email:'d.hicks@retailplus.com',status:'Inactive',value:2100,notes:'Contract ended Jun 2025'},
+  ];
+  S.projects=[
+    {id:id(),name:'Project Atlas',status:'In Progress',deadline:'2026-09-30',lead:'David Chen',description:'System-wide CRM integration and data migration.',progress:65},
+    {id:id(),name:'Website Rebrand',status:'Completed',deadline:'2026-06-15',lead:'Emma Thompson',description:'Full visual rebrand of company website and marketing materials.',progress:100},
+    {id:id(),name:'HR Portal Launch',status:'Not Started',deadline:'2026-08-31',lead:'Sarah Johnson',description:'Self-service portal for employee holiday and expense requests.',progress:0},
+  ];
+  S.meetings=[
+    {id:id(),title:'Weekly Team Standup',date:'2026-06-27',time:'10:00',attendees:'All hands (12 people)',notes:'Sprint review. Blocked: API integration delayed by vendor. Actions: Marcus to chase vendor by EOD.'},
+    {id:id(),title:'Client Review — Project Atlas',date:'2026-06-28',time:'14:00',attendees:'David Chen, Sarah Johnson, John Carter (Acme)',notes:'Q3 milestones reviewed. Client happy with progress. Additional feature request logged.'},
+    {id:id(),title:'Monthly KPI Review',date:'2026-06-30',time:'17:00',attendees:'Leadership team',notes:'Revenue on track. Expenses 8% under budget. 3 new customers onboarded in June.'},
+  ];
+  S.activity=[
+    {id:id(),text:'John Smith submitted expense claim £245',color:'#22c55e',time:new Date(Date.now()-7200000).toISOString()},
+    {id:id(),text:"Sarah Johnson's holiday request approved (3 days)",color:'#c8ddf0',time:new Date(Date.now()-10800000).toISOString()},
+    {id:id(),text:'Invoice INV-0028 paid · Acme Corp · £1,200',color:'#f59e0b',time:new Date(Date.now()-14400000).toISOString()},
+    {id:id(),text:'New customer added: Marcus Webb · TechVenture Ltd',color:'#8b5cf6',time:new Date(Date.now()-18000000).toISOString()},
+    {id:id(),text:'Project Atlas progress updated to 65%',color:'#c8ddf0',time:new Date(Date.now()-86400000).toISOString()},
+  ];
+  save();
+}
+
+/* ---------- INIT ---------- */
+function init(){
+  load();
+  if(S.employees.length===0)seedData();
+  updateDateTime();
+  setInterval(updateDateTime,60000);
+  showModule('dashboard');
+}
+document.addEventListener('DOMContentLoaded',init);
+</script>
+</body>
+</html>
